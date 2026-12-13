@@ -86,7 +86,7 @@ python -m pytest
 - 本机实测 **86 passed**（`evidence/tests.txt`），覆盖三条验收点、状态机、机构隔离、库层约束、
   签名正确性与过期扫描的幂等 / 分批 / 机构隔离 / 跨机构节目不误报 / 多实例并发抢锁
   （`test_concurrent_scan_skips_locked_rows` 用两个会话真实验证 `FOR UPDATE SKIP LOCKED`：
-  被别的实例锁住的行驶跳过、不重复计数），以及错误响应契约（`tests/test_error_envelope.py`）；
+  被别的实例锁住的行跳过、不重复计数），以及错误响应契约（`tests/test_error_envelope.py`）；
 - 循环验证：`python scripts/verify_loop.py --cases 20 --seed 20261212` 随机生成数据集，标准答案由脚本内
   纯 Python 独立口径复算（不调用扫描实现），本机 **20/20 一致**（`evidence/verify-loop.txt`）；
   换 `--seed` / `--cases` 即任意输入，同一 seed 在任何机器上标准答案相同、可手工复算；
@@ -134,6 +134,7 @@ python -m pytest tests/test_expiry_scan.py tests/test_file_url.py tests/test_tem
 库层约束（不只靠接口校验）：
 
 - `ck_guest_auth_scope_any`：三项使用范围至少一项为真；
+- `ck_guest_auth_status`：`status` 只能取 `draft` / `signed` / `revoked` / `expired` 四个值；
 - `ck_guest_auth_channels_nonempty` / `ck_guest_auth_channels_allowed`：渠道非空且只能取四个枚举值；
 - `ck_guest_auth_valid_range`：`valid_until IS NULL OR valid_until >= valid_from`；
 - `ck_guest_auth_signed_complete`：`signed` 必须同时有 `signed_at` 与 `file_asset_key`；
@@ -232,7 +233,7 @@ K8s 用 CronJob（`schedule: "10 1 * * *"`、`timeZone: Asia/Shanghai`）调同�
 
 ## 11. 生产可行性
 
-- **多实例与并发**：扫描任务按批 `FOR UPDATE SKIP LOCKED` 抢锁，被别的实例锁住的行驶跳过，多副本同时跑
+- **多实例与并发**：扫描任务按批 `FOR UPDATE SKIP LOCKED` 抢锁，被别的实例锁住的行跳过，多副本同时跑
   不会重复置位（`test_concurrent_scan_skips_locked_rows` 双会话实测）；撤销在 `SELECT ... FOR UPDATE`
   锁内校验状态，并发撤销只有一人成功、后到者 409；编辑默认后写覆盖，带 `expected_updated_at` 时
   后写者得到 409 `stale_write`（`test_patch_optimistic_lock`）；
