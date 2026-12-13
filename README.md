@@ -90,7 +90,9 @@ python -m pytest
 - 循环验证：`python scripts/verify_loop.py --cases 20 --seed 20261212` 随机生成数据集，标准答案由脚本内
   纯 Python 独立口径复算（不调用扫描实现），本机 **20/20 一致**（`evidence/verify-loop.txt`）；
   换 `--seed` / `--cases` 即任意输入，同一 seed 在任何机器上标准答案相同、可手工复算；
-- 迁移演练一条命令复现：`python scripts/rehearse_migration.py`（自建/自删演练库，alembic 各步真实执行并保留输出与退出码），
+- 迁移演练一条命令复现：`python scripts/rehearse_migration.py`（自建/自删演练库 `clawhunt2569_mig`：
+  只从 `DATABASE_URL` 借用主机/端口/账号，**库名固定为演练库**，所以 `export DATABASE_URL=<业务库>`
+  之后再跑也不会碰业务库；要换库用 `--database-url`；alembic 各步真实执行并保留输出与退出码），
   见 `evidence/migration.txt`（全新库 upgrade → `alembic check` 零漂移 → 对象清单 → downgrade → 再 upgrade）；
 - 端到端演示见 `evidence/demo-run.txt`（真 uvicorn + 真库，含 403、撤销、过期扫描报告与软删除）。
 

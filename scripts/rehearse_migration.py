@@ -1,10 +1,14 @@
 """迁移演练：一条命令复现「全新库 upgrade -> check -> 对象清单 -> downgrade -> 再 upgrade」。
 
-只用真实 PostgreSQL 16。脚本自己建/删一个演练库（默认 clawhunt2569_mig），
-所有 alembic 命令都以子进程真实执行并原样打印输出与退出码，便于评审对照。
+只用真实 PostgreSQL 16。脚本自己建/删一个演练库，所有 alembic 命令都以子进程真实执行并原样
+打印输出与退出码，便于评审对照。
+
+**演练库名固定为 `clawhunt2569_mig`，绝不复用环境变量 DATABASE_URL 指向的库名**（脚本会先 DROP
+再 CREATE 目标库）；只从 DATABASE_URL 借用主机/端口/账号，所以 `export DATABASE_URL=<业务库>`
+之后直接跑本脚本也不会误删业务库。
 
 用法：
-    python scripts/rehearse_migration.py
+    python scripts/rehearse_migration.py                      # 演练库 = <DATABASE_URL 的主机端口>/clawhunt2569_mig
     python scripts/rehearse_migration.py --database-url postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig
     python scripts/rehearse_migration.py --keep     # 演练完保留库，便于手工核查
 
@@ -25,8 +29,24 @@ from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_URL = "postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig"
+REHEARSAL_DB = "clawhunt2569_mig"
 # downgrade base 之后 alembic_version 会保留（Alembic 自身的行为），所以要核对的是三张业务表。
 BUSINESS_TABLES = ("authorization_expiry_run", "guest_authorizations", "podcast_episode")
+
+
+def default_rehearsal_url() -> str:
+    """默认演练库：沿用 DATABASE_URL 的主机/端口/账号，但库名固定为 clawhunt2569_mig。
+
+    关键点：只借坐标，不借库名。本脚本会 DROP/CREATE 目标库，如果沿用 DATABASE_URL 的库名，
+    在业务库环境里跑一次演练就会把业务库删掉。没设 DATABASE_URL 时退回本地默认值。
+    """
+    base = os.environ.get("DATABASE_URL")
+    if not base:
+        return DEFAULT_URL
+    try:
+        return make_url(base).set(database=REHEARSAL_DB).render_as_string(hide_password=False)
+    except Exception:  # 连接串不合法时退回默认值，由后续连接报错
+        return DEFAULT_URL
 
 
 def say(line: str = "") -> None:
@@ -156,13 +176,19 @@ def count_tables(url: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Alembic 迁移演练（真实 PostgreSQL 16）")
-    parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL") or DEFAULT_URL)
+    parser.add_argument(
+        "--database-url",
+        default=None,
+        help="演练库连接串（会被 DROP/CREATE）；不传则用 DATABASE_URL 的主机端口 + clawhunt2569_mig 库名",
+    )
     parser.add_argument("--keep", action="store_true", help="演练结束后保留演练库")
     args = parser.parse_args()
-    url = args.database_url
+    url = args.database_url or default_rehearsal_url()
 
     py = sys.executable
-    say(f"# 迁移演练（本机真跑，生成时间 {datetime.now():%Y-%m-%d %H:%M:%S}，库 {url}）")
+    say(f"# 迁移演练（本机真跑，生成时间 {datetime.now():%Y-%m-%d %H:%M:%S}，"
+        f"库 {make_url(url).render_as_string(hide_password=True)}）")
+    say(f"# 目标库 {make_url(url).database} 将被 DROP 后重建（演练库专用，不复用 DATABASE_URL 的库名）")
     say("顺序：全新库 upgrade head -> current -> alembic check（模型与库零漂移）-> 库内对象清单")
     say("     -> downgrade base（可回滚）-> 再 upgrade head -> current")
     say()
