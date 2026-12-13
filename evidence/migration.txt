@@ -1,7 +1,7 @@
 # 命令：python scripts/rehearse_migration.py（DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
 # 说明：脚本自己建/删演练库，alembic 步骤以子进程真实执行，输出与退出码原样保留
 
-# 迁移演练（本机真跑，生成时间 2026-12-13 09:51:21，库 postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
+# 迁移演练（本机真跑，生成时间 2026-12-13 10:16:18，库 postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
 顺序：全新库 upgrade head -> current -> alembic check（模型与库零漂移）-> 库内对象清单
      -> downgrade base（可回滚）-> 再 upgrade head -> current
 
@@ -9,19 +9,19 @@ $ dropdb --if-exists clawhunt2569_mig && createdb clawhunt2569_mig
 全新空库已建（无任何表）
 [exit 0]
 
-$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic upgrade head
+$ C:\Users\36315\AppData\Local\Temp\anon-2569\.venv\Scripts\python.exe -m alembic upgrade head
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001_guest_authorizations, guest_authorizations / podcast_episode(桩) / authorization_expiry_run
 [exit 0]
 
-$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic current
+$ C:\Users\36315\AppData\Local\Temp\anon-2569\.venv\Scripts\python.exe -m alembic current
 0001_guest_authorizations (head)
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 [exit 0]
 
-$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic check
+$ C:\Users\36315\AppData\Local\Temp\anon-2569\.venv\Scripts\python.exe -m alembic check
 No new upgrade operations detected.
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
@@ -88,7 +88,7 @@ guest_authorizations CHECK 约束（8 条）
   CREATE INDEX ix_podcast_episode_org_status ON public.podcast_episode USING btree (org_id, status)
   CREATE UNIQUE INDEX podcast_episode_pkey ON public.podcast_episode USING btree (id)
 
-$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic downgrade base
+$ C:\Users\36315\AppData\Local\Temp\anon-2569\.venv\Scripts\python.exe -m alembic downgrade base
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running downgrade 0001_guest_authorizations -> , guest_authorizations / podcast_episode(桩) / authorization_expiry_run
@@ -97,13 +97,13 @@ INFO  [alembic.runtime.migration] Running downgrade 0001_guest_authorizations ->
 $ 回滚后核对：业务表残留数 = 0（0 表示 downgrade 干净）
 [exit 0]
 
-$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic upgrade head
+$ C:\Users\36315\AppData\Local\Temp\anon-2569\.venv\Scripts\python.exe -m alembic upgrade head
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001_guest_authorizations, guest_authorizations / podcast_episode(桩) / authorization_expiry_run
 [exit 0]
 
-$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic current
+$ C:\Users\36315\AppData\Local\Temp\anon-2569\.venv\Scripts\python.exe -m alembic current
 0001_guest_authorizations (head)
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
@@ -113,4 +113,3 @@ $ dropdb clawhunt2569_mig  —— 演练库已删除
 [exit 0]
 
 REHEARSAL OK：全新库建表、模型零漂移、回滚干净、可再次升级
-

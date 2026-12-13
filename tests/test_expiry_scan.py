@@ -164,6 +164,43 @@ def test_today_in_timezone_boundary():
     assert today_in_tz("Asia/Shanghai", now=moment) == date(2026, 12, 5)
 
 
+def test_concurrent_scan_skips_locked_rows(make_auth, session_factory, reload_auth):
+    """多副本并行：被别的实例锁住的行本轮跳过（SKIP LOCKED），既不重复计数也不漏账。
+
+    这条用例替代"只靠注释声称并发安全"：实例 A 起事务锁住两行，实例 B 同时扫描必须拿到 0 条；
+    随后 A 在同一个事务里把这两行置为 expired 并提交，最终两条各被置位一次。
+    """
+    first = make_auth(valid_until=PAST, guest_display_name="并发嘉宾甲")
+    second = make_auth(valid_until=PAST, guest_display_name="并发嘉宾乙")
+
+    holder = session_factory()  # 实例 A
+    other = session_factory()  # 实例 B
+    try:
+        # A：dry-run 只报不写，但 FOR UPDATE 的锁是真的，事务保持打开
+        held = scan_expired(holder, today=TODAY, org_id=ORG_ID, dry_run=True, batch_size=100)
+        assert set(held["expired_authorization_ids"]) == {first.id, second.id}
+
+        # B：同一时刻扫描，两行都被 A 锁着 → SKIP LOCKED 全跳过，本轮 0 条
+        skipped = scan_expired(other, today=TODAY, org_id=ORG_ID, batch_size=100)
+        other.commit()
+        assert skipped["expired_count"] == 0
+        assert skipped["expired_authorization_ids"] == []
+        assert skipped["affected_published_episode_ids"] == []
+
+        # A：继续在它持有锁的事务里置位并提交（抢到锁的实例负责落库）
+        done = scan_expired(holder, today=TODAY, org_id=ORG_ID, batch_size=100)
+        holder.commit()
+        assert set(done["expired_authorization_ids"]) == {first.id, second.id}
+    finally:
+        holder.close()
+        other.close()
+
+    # 真正落库的只有 A 的第二轮：2 条；B 的 0 条说明锁住的行没有被重复计数
+    assert skipped["expired_count"] + done["expired_count"] == 2
+    assert reload_auth(first.id).status == "expired"
+    assert reload_auth(second.id).status == "expired"
+
+
 def test_job_run_returns_notification_ready_json(make_auth, make_episode, session_factory, settings):
     due = make_auth(valid_until=PAST)
     episode = make_episode(due)

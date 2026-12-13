@@ -21,7 +21,7 @@
 | 每日任务 CLI | `app/jobs/expire_authorizations.py` |
 | S2-IAM 验签桩（HS256，角色声明） | `app/services/iam.py` |
 | 空白授权书模板（声音 / 肖像 / 节目 / 渠道 / 期限 5 栏位） | `docs/guest-authorization-template.md` |
-| pytest 80 条（真实 PostgreSQL 16.9） | `tests/` |
+| pytest 86 条（真实 PostgreSQL 16.9） | `tests/` |
 | 端到端演示脚本（真 HTTP + 真库） | `scripts/demo_authorization_flow.py` |
 | 测试 / 迁移 / 演示 / 版本证据 | `evidence/` |
 
@@ -83,8 +83,10 @@ python -m pytest
 - 连真实 PostgreSQL 16（默认 `postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_test`，
   可 `TEST_DATABASE_URL` 覆盖），测试库不存在自动创建，建表走 Alembic 迁移（与生产同一条路径）；
 - 出网为零：登录态用本地 HS256 签发，对象存储只做本地签名，不访问真实桶；
-- 本机实测 **81 passed**（`evidence/tests.txt`），覆盖三条验收点、状态机、机构隔离、库层约束、
-  签名正确性与过期扫描的幂等 / 分批 / 机构隔离 / 跨机构节目不误报；
+- 本机实测 **86 passed**（`evidence/tests.txt`），覆盖三条验收点、状态机、机构隔离、库层约束、
+  签名正确性与过期扫描的幂等 / 分批 / 机构隔离 / 跨机构节目不误报 / 多实例并发抢锁
+  （`test_concurrent_scan_skips_locked_rows` 用两个会话真实验证 `FOR UPDATE SKIP LOCKED`：
+  被别的实例锁住的行驶跳过、不重复计数），以及错误响应契约（`tests/test_error_envelope.py`）；
 - 循环验证：`python scripts/verify_loop.py --cases 20 --seed 20261212` 随机生成数据集，标准答案由脚本内
   纯 Python 独立口径复算（不调用扫描实现），本机 **20/20 一致**（`evidence/verify-loop.txt`）；
   换 `--seed` / `--cases` 即任意输入，同一 seed 在任何机器上标准答案相同、可手工复算；
@@ -102,7 +104,7 @@ python -m pytest tests/test_expiry_scan.py tests/test_file_url.py tests/test_tem
 
 | 命令 | 证据文件 | 对应验收条目 |
 | --- | --- | --- |
-| `python -m pytest` | `evidence/tests.txt`（81 passed） | 验收 1/2/3 与全部边界用例 |
+| `python -m pytest` | `evidence/tests.txt`（86 passed） | 验收 1/2/3 与全部边界用例 |
 | `python scripts/verify_loop.py --cases 20 --seed 20261212` | `evidence/verify-loop.txt`（20/20 一致） | 任意输入 + 标准答案可复算（过期集合 / 节目列表 / 分组） |
 | `python scripts/rehearse_migration.py` | `evidence/migration.txt` | 建表、模型与库零漂移、可回滚、可再次升级 |
 | `python scripts/demo_authorization_flow.py` | `evidence/demo-run.txt` | 真 HTTP 签署、600 秒链接、403、扫描报告命中节目 ID、软删除 |
@@ -173,7 +175,9 @@ revoked / expired 为终态
 | DELETE | `/{id}` | 软删除（仅 `podcast_admin`） |
 | POST | `/expire-scan` | 手工触发本机构扫描（仅 `podcast_admin`，支持 `dry_run`） |
 
-错误响应统一为 `{"code": "...", "message": "..."}`，便于前端按 code 分支。
+错误响应：**所有**错误（领域错误、登录态/角色、参数校验、未知路由）顶层都带 `code` 与 `message`，
+前端按同一个契约分支即可；参数校验失败额外给 `errors`（字段级 `loc` / `msg` 列表），
+同时保留 FastAPI 原生的 `detail` 字段，兼容按 `detail` 解析的调用方（`tests/test_error_envelope.py` 覆盖 401/403/422/404）。
 
 ## 8. 扫描件下载链接
 
@@ -228,8 +232,10 @@ K8s 用 CronJob（`schedule: "10 1 * * *"`、`timeZone: Asia/Shanghai`）调同�
 
 ## 11. 生产可行性
 
-- **多实例与并发**：扫描任务按批 `FOR UPDATE SKIP LOCKED` 抢锁，多副本同时跑不会重复置位；
-  撤销与编辑用 `SELECT ... FOR UPDATE` + 状态条件更新，两人同时操作只有一人成功；
+- **多实例与并发**：扫描任务按批 `FOR UPDATE SKIP LOCKED` 抢锁，被别的实例锁住的行驶跳过，多副本同时跑
+  不会重复置位（`test_concurrent_scan_skips_locked_rows` 双会话实测）；撤销在 `SELECT ... FOR UPDATE`
+  锁内校验状态，并发撤销只有一人成功、后到者 409；编辑默认后写覆盖，带 `expected_updated_at` 时
+  后写者得到 409 `stale_write`（`test_patch_optimistic_lock`）；
 - **幂等**：扫描以状态机为幂等键（`signed → expired` 只发生一次），重复执行 `expired_count=0`；
   签署与撤销都有明确终态，重复调用返回 409 而不是写入第二条痕迹；
 - **超时与失败**：数据库连接 `pool_pre_ping`，任务异常以退出码 1 + stderr 报错（cron 可告警），
@@ -293,7 +299,7 @@ app/
   config.py   main.py
 migrations/   0001_guest_authorizations.py（含 downgrade）
 docs/         guest-authorization-template.md
-tests/        81 条（API / 约束 / 签名 / 扫描 / 模板 / 契约 / IAM）
+tests/        86 条（API / 约束 / 签名 / 扫描 / 模板 / 契约 / IAM / 错误响应）
 scripts/      demo_authorization_flow.py（端到端演示）  verify_loop.py（循环验证）  rehearse_migration.py（迁移演练）
 evidence/     tests.txt  migration.txt  demo-run.txt  verify-loop.txt  pg-version.txt
 ```
