@@ -1,0 +1,29 @@
+# 本机实跑记录（生成时间 2026-12-13 09:51:07）
+# 命令：python scripts/verify_loop.py --cases 20 --seed 20261212
+# 环境：PostgreSQL 16.9（127.0.0.1:5418）真实库；标准答案由脚本内独立 Python 口径复算，不调用被验实现
+
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+case 01: ✅ 授权 10 / 应过期  4 / 节目 15 / 命中  2 / batch=2 一致
+case 02: ✅ 授权 11 / 应过期  4 / 节目  6 / 命中  0 / batch=3 一致
+case 03: ✅ 授权 10 / 应过期  3 / 节目  9 / 命中  3 / batch=1 一致
+case 04: ✅ 授权 13 / 应过期  2 / 节目  8 / 命中  0 / batch=5 一致
+case 05: ✅ 授权 12 / 应过期  4 / 节目 20 / 命中  5 / batch=3 一致
+case 06: ✅ 授权  9 / 应过期  3 / 节目 10 / 命中  2 / batch=2 一致
+case 07: ✅ 授权  9 / 应过期  2 / 节目 17 / 命中  3 / batch=3 一致
+case 08: ✅ 授权 13 / 应过期  2 / 节目  9 / 命中  0 / batch=5 一致
+case 09: ✅ 授权  6 / 应过期  3 / 节目  9 / 命中  2 / batch=2 一致
+case 10: ✅ 授权 10 / 应过期  2 / 节目  6 / 命中  0 / batch=1 一致
+case 11: ✅ 授权  6 / 应过期  1 / 节目 23 / 命中  1 / batch=2 一致
+case 12: ✅ 授权  9 / 应过期  4 / 节目  6 / 命中  4 / batch=3 一致
+case 13: ✅ 授权 13 / 应过期  3 / 节目 13 / 命中  1 / batch=5 一致
+case 14: ✅ 授权 10 / 应过期  4 / 节目 14 / 命中  4 / batch=3 一致
+case 15: ✅ 授权  5 / 应过期  1 / 节目 14 / 命中  2 / batch=4 一致
+case 16: ✅ 授权  5 / 应过期  1 / 节目 12 / 命中  2 / batch=5 一致
+case 17: ✅ 授权  8 / 应过期  3 / 节目 12 / 命中  2 / batch=5 一致
+case 18: ✅ 授权  9 / 应过期  1 / 节目 26 / 命中  3 / batch=3 一致
+case 19: ✅ 授权 12 / 应过期  0 / 节目  6 / 命中  0 / batch=5 一致
+case 20: ✅ 授权 14 / 应过期  2 / 节目 21 / 命中  1 / batch=4 一致
+
+20/20 一致（seed=20261212，库 127.0.0.1:5418/clawhunt2569_test）
+

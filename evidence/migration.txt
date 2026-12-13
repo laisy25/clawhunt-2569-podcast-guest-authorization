@@ -1,0 +1,116 @@
+# 命令：python scripts/rehearse_migration.py（DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
+# 说明：脚本自己建/删演练库，alembic 步骤以子进程真实执行，输出与退出码原样保留
+
+# 迁移演练（本机真跑，生成时间 2026-12-13 09:51:21，库 postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
+顺序：全新库 upgrade head -> current -> alembic check（模型与库零漂移）-> 库内对象清单
+     -> downgrade base（可回滚）-> 再 upgrade head -> current
+
+$ dropdb --if-exists clawhunt2569_mig && createdb clawhunt2569_mig
+全新空库已建（无任何表）
+[exit 0]
+
+$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_guest_authorizations, guest_authorizations / podcast_episode(桩) / authorization_expiry_run
+[exit 0]
+
+$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic current
+0001_guest_authorizations (head)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+[exit 0]
+
+$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic check
+No new upgrade operations detected.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+[exit 0]
+
+$ psql -c "\dt"  —— public schema 表
+alembic_version
+authorization_expiry_run
+guest_authorizations
+podcast_episode
+[共 4 张表]
+
+guest_authorizations 字段（22 列）
+  id                     uuid                        null=NO
+  org_id                 uuid                        null=NO
+  site_id                uuid                        null=NO
+  created_at             timestamp with time zone    null=NO
+  created_by             uuid                        null=YES
+  updated_at             timestamp with time zone    null=NO
+  deleted_at             timestamp with time zone    null=YES
+  guest_display_name     character varying           null=NO
+  member_company_id      uuid                        null=YES
+  scope_voice            boolean                     null=NO
+  scope_portrait         boolean                     null=NO
+  scope_program          boolean                     null=NO
+  usage_channels         ARRAY                       null=NO
+  valid_from             date                        null=NO
+  valid_until            date                        null=YES
+  signed_at              timestamp with time zone    null=YES
+  file_asset_key         character varying           null=YES
+  status                 character varying           null=NO
+  revoked_reason         character varying           null=YES
+  revoked_at             timestamp with time zone    null=YES
+  revoked_by             uuid                        null=YES
+  expired_at             timestamp with time zone    null=YES
+
+guest_authorizations CHECK 约束（8 条）
+  ck_guest_auth_channels_allowed: CHECK ((usage_channels <@ ARRAY['mini_program'::text, 'podcast_platforms'::text, 'official_account'::text, 'video_channel'::text]))
+  ck_guest_auth_channels_nonempty: CHECK ((cardinality(usage_channels) > 0))
+  ck_guest_auth_expired_complete: CHECK ((((status)::text <> 'expired'::text) OR (expired_at IS NOT NULL)))
+  ck_guest_auth_revoked_complete: CHECK ((((status)::text <> 'revoked'::text) OR ((revoked_reason IS NOT NULL) AND (revoked_at IS NOT NULL))))
+  ck_guest_auth_scope_any: CHECK ((scope_voice OR scope_portrait OR scope_program))
+  ck_guest_auth_signed_complete: CHECK ((((status)::text <> 'signed'::text) OR ((signed_at IS NOT NULL) AND (file_asset_key IS NOT NULL))))
+  ck_guest_auth_status: CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'signed'::character varying, 'revoked'::character varying, 'expired'::character varying])::text[])))
+  ck_guest_auth_valid_range: CHECK (((valid_until IS NULL) OR (valid_until >= valid_from)))
+
+索引（12 条，含部分索引）
+  CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)
+  CREATE UNIQUE INDEX authorization_expiry_run_pkey ON public.authorization_expiry_run USING btree (id)
+  CREATE UNIQUE INDEX guest_authorizations_pkey ON public.guest_authorizations USING btree (id)
+  CREATE INDEX ix_expiry_run_org_date ON public.authorization_expiry_run USING btree (org_id, scan_date)
+  CREATE INDEX ix_guest_auth_due ON public.guest_authorizations USING btree (valid_until) WHERE (((status)::text = 'signed'::text) AND (valid_until IS NOT NULL) AND (deleted_at IS NULL))
+  CREATE INDEX ix_guest_auth_member_company ON public.guest_authorizations USING btree (org_id, member_company_id)
+  CREATE INDEX ix_guest_auth_org_created ON public.guest_authorizations USING btree (org_id, created_at)
+  CREATE INDEX ix_guest_auth_org_guest ON public.guest_authorizations USING btree (org_id, guest_display_name)
+  CREATE INDEX ix_guest_auth_org_status_until ON public.guest_authorizations USING btree (org_id, status, valid_until)
+  CREATE INDEX ix_podcast_episode_auth ON public.podcast_episode USING btree (guest_authorization_id, status)
+  CREATE INDEX ix_podcast_episode_org_status ON public.podcast_episode USING btree (org_id, status)
+  CREATE UNIQUE INDEX podcast_episode_pkey ON public.podcast_episode USING btree (id)
+
+$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0001_guest_authorizations -> , guest_authorizations / podcast_episode(桩) / authorization_expiry_run
+[exit 0]
+
+$ 回滚后核对：业务表残留数 = 0（0 表示 downgrade 干净）
+[exit 0]
+
+$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_guest_authorizations, guest_authorizations / podcast_episode(桩) / authorization_expiry_run
+[exit 0]
+
+$ C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe -m alembic current
+0001_guest_authorizations (head)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+[exit 0]
+
+$ dropdb clawhunt2569_mig  —— 演练库已删除
+[exit 0]
+
+REHEARSAL OK：全新库建表、模型零漂移、回滚干净、可再次升级
+

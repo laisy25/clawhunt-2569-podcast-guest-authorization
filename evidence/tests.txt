@@ -1,0 +1,115 @@
+# 本机实跑记录（生成时间 2026-12-13 09:53:14）
+# 命令：python -m pytest -v
+# 环境：Windows 11 + Python 3.14.0 + PostgreSQL 16.9（127.0.0.1:5418，真实库 clawhunt2569_test）
+# TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_test
+
+C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+Using --randomly-seed=2117401466
+rootdir: C:\Users\36315\Documents\deepseek-harness\default-workspace\deliveries\clawhunt-2569
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.15.1, hypothesis-6.170.28, locust-2.48.0, asyncio-1.5.0, cov-7.1.0, randomly-5.1.0, rerunfailures-16.7, xdist-3.8.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 81 items
+
+tests/test_iam_config.py::test_non_bearer_scheme_rejected PASSED         [  1%]
+tests/test_iam_config.py::test_valid_token_yields_actor PASSED           [  2%]
+tests/test_iam_config.py::test_not_yet_valid_token_rejected PASSED       [  3%]
+tests/test_iam_config.py::test_settings_rejects_missing_env PASSED       [  4%]
+tests/test_iam_config.py::test_storage_prefix_must_end_with_slash PASSED [  6%]
+tests/test_iam_config.py::test_database_url_default_points_to_local_instance PASSED [  7%]
+tests/test_iam_config.py::test_expired_token_rejected PASSED             [  8%]
+tests/test_iam_config.py::test_settings_from_env_and_repr_hides_secrets PASSED [  9%]
+tests/test_iam_config.py::test_job_settings_needs_only_database_and_timezone PASSED [ 11%]
+tests/test_iam_config.py::test_missing_org_rejected PASSED               [ 12%]
+tests/test_iam_config.py::test_issuer_mismatch_rejected PASSED           [ 13%]
+tests/test_iam_config.py::test_tampered_token_rejected PASSED            [ 14%]
+tests/test_iam_config.py::test_asset_key_validation_rejects_escape PASSED [ 16%]
+tests/test_iam_config.py::test_header_mode_for_internal_dry_run PASSED   [ 17%]
+tests/test_iam_config.py::test_alg_none_rejected PASSED                  [ 18%]
+tests/test_model_constraints.py::test_expired_without_timestamp_rejected PASSED [ 19%]
+tests/test_model_constraints.py::test_unknown_channel_rejected PASSED    [ 20%]
+tests/test_model_constraints.py::test_revoked_without_reason_rejected PASSED [ 22%]
+tests/test_model_constraints.py::test_episode_status_constraint PASSED   [ 23%]
+tests/test_model_constraints.py::test_signed_without_file_rejected PASSED [ 24%]
+tests/test_model_constraints.py::test_empty_channels_rejected PASSED     [ 25%]
+tests/test_model_constraints.py::test_episode_guest_authorization_fk_set_null PASSED [ 27%]
+tests/test_model_constraints.py::test_columns_match_spec PASSED          [ 28%]
+tests/test_model_constraints.py::test_invalid_valid_range_rejected PASSED [ 29%]
+tests/test_model_constraints.py::test_invalid_status_rejected PASSED     [ 30%]
+tests/test_model_constraints.py::test_defaults_materialized_in_db PASSED [ 32%]
+tests/test_model_constraints.py::test_status_check_constraint_exists PASSED [ 33%]
+tests/test_model_constraints.py::test_no_scope_rejected PASSED           [ 34%]
+tests/test_expiry_scan.py::test_job_main_prints_json_with_env PASSED     [ 35%]
+tests/test_expiry_scan.py::test_expired_authorization_and_affected_published_episodes PASSED [ 37%]
+tests/test_expiry_scan.py::test_today_in_timezone_boundary PASSED        [ 38%]
+tests/test_expiry_scan.py::test_valid_until_today_is_still_valid PASSED  [ 39%]
+tests/test_expiry_scan.py::test_job_run_returns_notification_ready_json PASSED [ 40%]
+tests/test_expiry_scan.py::test_cross_org_episode_is_not_reported PASSED [ 41%]
+tests/test_expiry_scan.py::test_affected_episode_list_sorted_and_unique PASSED [ 43%]
+tests/test_expiry_scan.py::test_scan_is_org_scoped PASSED                [ 44%]
+tests/test_expiry_scan.py::test_scan_multiple_batches PASSED             [ 45%]
+tests/test_expiry_scan.py::test_run_record_persisted PASSED              [ 46%]
+tests/test_expiry_scan.py::test_scan_ignores_future_perpetual_draft_and_revoked PASSED [ 48%]
+tests/test_expiry_scan.py::test_dry_run_reports_but_does_not_write PASSED [ 49%]
+tests/test_expiry_scan.py::test_scan_is_idempotent PASSED                [ 50%]
+tests/test_template.py::test_no_real_personal_or_company_data PASSED     [ 51%]
+tests/test_template.py::test_five_required_fields_present PASSED         [ 53%]
+tests/test_template.py::test_template_exists_and_is_utf8_markdown PASSED [ 54%]
+tests/test_template.py::test_valid_until_blank_means_perpetual PASSED    [ 55%]
+tests/test_template.py::test_scope_semantics_and_revocation_documented PASSED [ 56%]
+tests/test_template.py::test_all_four_channels_listed PASSED             [ 58%]
+tests/test_template.py::test_fields_are_blank_fillable_rows PASSED       [ 59%]
+tests/test_authorization_api.py::test_create_signed_requires_material PASSED [ 60%]
+tests/test_authorization_api.py::test_create_rejects_asset_key_outside_prefix PASSED [ 61%]
+tests/test_authorization_api.py::test_create_rejects_bad_scopes_and_range PASSED [ 62%]
+tests/test_authorization_api.py::test_revoke_reason_validation PASSED    [ 64%]
+tests/test_authorization_api.py::test_revoke_signed_then_terminal PASSED [ 65%]
+tests/test_authorization_api.py::test_list_filters_scope_company_and_status PASSED [ 66%]
+tests/test_authorization_api.py::test_delete_blocked_by_published_episode PASSED [ 67%]
+tests/test_authorization_api.py::test_delete_soft_deletes_only_admin PASSED [ 69%]
+tests/test_authorization_api.py::test_create_draft_returns_audit_fields PASSED [ 70%]
+tests/test_authorization_api.py::test_patch_edits_draft_then_signs PASSED [ 71%]
+tests/test_authorization_api.py::test_create_dedupes_channels_and_trims_name PASSED [ 72%]
+tests/test_authorization_api.py::test_revoke_expired_conflict PASSED     [ 74%]
+tests/test_authorization_api.py::test_patch_sign_without_material_conflicts PASSED [ 75%]
+tests/test_authorization_api.py::test_detail_is_org_scoped PASSED        [ 76%]
+tests/test_authorization_api.py::test_requires_authentication_and_podcast_role PASSED [ 77%]
+tests/test_authorization_api.py::test_list_search_escapes_like_wildcards PASSED [ 79%]
+tests/test_authorization_api.py::test_patch_optimistic_lock PASSED       [ 80%]
+tests/test_authorization_api.py::test_patch_rejects_invalid_merged_state PASSED [ 81%]
+tests/test_authorization_api.py::test_expire_scan_endpoint_requires_admin PASSED [ 82%]
+tests/test_file_url.py::test_file_url_returns_ten_minute_signed_link PASSED [ 83%]
+tests/test_file_url.py::test_file_url_available_for_draft_scan_and_expired PASSED [ 85%]
+tests/test_file_url.py::test_ttl_is_fixed_at_ten_minutes PASSED          [ 86%]
+tests/test_file_url.py::test_storage_config_rejects_bad_values PASSED    [ 87%]
+tests/test_file_url.py::test_file_url_forbidden_for_non_podcast_roles PASSED [ 88%]
+tests/test_file_url.py::test_file_url_requires_authentication PASSED     [ 90%]
+tests/test_file_url.py::test_file_url_signature_changes_when_expiry_tampered PASSED [ 91%]
+tests/test_file_url.py::test_file_url_org_scope_and_missing_resource PASSED [ 92%]
+tests/test_file_url.py::test_ttl_config_upper_bound PASSED               [ 93%]
+tests/test_file_url.py::test_file_url_rejects_revoked_and_missing_file PASSED [ 95%]
+tests/test_contract.py::test_read_schema_exposes_spec_fields PASSED      [ 96%]
+tests/test_contract.py::test_health_and_readiness PASSED                 [ 97%]
+tests/test_contract.py::test_required_routes_registered PASSED           [ 98%]
+tests/test_contract.py::test_file_url_ttl_is_ten_minutes_in_schema_docs PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+..\..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 81 passed, 2 warnings in 10.50s =======================
+

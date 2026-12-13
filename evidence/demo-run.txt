@@ -1,0 +1,57 @@
+# 本机实跑记录（生成时间 2026-12-13 09:52:34）
+# 端到端演示（真跑：uvicorn 127.0.0.1:8819 + PostgreSQL 16.9 + Alembic 迁移库 clawhunt2569_demo）
+# 环境变量：DATABASE_URL / IAM_MODE=token / IAM_HS256_SECRET（演示占位值）/ STORAGE_*（演示占位值）
+
+$ psql -c "CREATE DATABASE clawhunt2569_demo"
+[exit 0]
+
+$ python -m alembic upgrade head
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_guest_authorizations, guest_authorizations / podcast_episode(桩) / authorization_expiry_run
+[exit 0]
+
+$ python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8819
+服务就绪 = True
+
+$ python scripts/demo_authorization_flow.py --base-url http://127.0.0.1:8819
+== 1. 健康检查 ==
+[OK] GET /healthz = {'status': 'ok'}
+
+== 2. 建单（draft）与签署 ==
+[OK] POST 建单 = 201
+[建单] id=325070f9-b173-401b-89f3-27a85338c593 status=draft org=11111111-1111-4111-8111-111111111111
+[OK] PATCH 签署 = 200
+[OK] 签署后状态 = signed
+
+== 3. 扫描件下载链接 ==
+[OK] 编辑角色取链接 = 200
+[链接有效期] 600 秒，expires_at=2026-12-13T02:02:36.591907Z
+[链接形态] https://s3.example.internal:9000/member-space-podcast-demo/podcast/authorizations/2026/guest-a/authorization.pdf
+[签名参数] X-Amz-Expires=600 & X-Amz-Signature 长度 64
+[OK] podcast_viewer 取链接 = 403
+[403 返回] {"detail": {"code": "forbidden_role", "message": "需要角色 podcast_editor, podcast_admin；当前角色 podcast_viewer"}}
+
+== 4. 状态机守卫 ==
+[OK] 已签署再编辑 = 409
+[409 返回] {"code": "not_editable", "message": "只有 draft 状态的授权书可以编辑；已签署请走撤销接口，已过期请重新签署一份"}
+[OK] 撤销 = 200
+[OK] 撤销后状态 = revoked
+[OK] 重复撤销 = 409
+
+== 5. 过期扫描任务（含受影响节目 ID）==
+[到期授权] id=a9dde2cf-9b1d-40ac-bda2-57ec17403a52 valid_until=2026-12-11 status=signed
+[关联已发布节目] 001108b8-eaf2-4c17-90ae-e3955594d010
+[OK] 扫描任务退出码 = 0
+[扫描报告] {"scan_date": "2026-12-13", "expired_count": 1, "expired_authorization_ids": ["a9dde2cf-9b1d-40ac-bda2-57ec17403a52"], "affected_published_episode_ids": ["001108b8-eaf2-4c17-90ae-e3955594d010"]}
+[OK] 受影响节目包含已发布节目 = True
+[OK] 过期条数 = 1
+[OK] 扫描后状态 = expired
+[OK] 过期件仍可下载 = 200
+
+== 6. 手工触发扫描（dry-run）与软删除 ==
+[OK] POST expire-scan = 200
+[dry-run 报告] 0
+[OK] 管理员软删除 = 204
+[OK] 软删除后详情 = 404
+
+DEMO OK: 全部断言通过（真 HTTP + 真 PostgreSQL）
+
