@@ -1,4 +1,4 @@
-# 生成时间 2026-12-13 10:17:15
+# 生成时间 2026-12-13 10:52:30
 
 PostgreSQL:
 PostgreSQL 16.9, compiled by Visual C++ build 1943, 64-bit
@@ -7,12 +7,11 @@ Python:
 3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]
 
 依赖版本:
-alembic           1.20.1
-fastapi           0.168.0
-httpx             0.29.0
-psycopg           3.3.10
-psycopg-binary    3.3.10
-pydantic          2.14.4
-pytest            9.2.0
-SQLAlchemy        2.1.10
-uvicorn           0.56.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+fastapi==0.168.0
+httpx==0.29.0
+psycopg==3.3.10
+pydantic==2.14.4
+pytest==9.2.0
+uvicorn==0.56.0

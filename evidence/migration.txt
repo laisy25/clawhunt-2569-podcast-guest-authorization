@@ -1,7 +1,9 @@
-# 命令：python scripts/rehearse_migration.py（DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
-# 说明：脚本自己建/删演练库，alembic 步骤以子进程真实执行，输出与退出码原样保留
+# 命令：python scripts/rehearse_migration.py（DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_test）
+# 说明：脚本自己建/删演练库 clawhunt2569_mig（只借 DATABASE_URL 的主机端口，不复用库名），
+#       alembic 步骤以子进程真实执行，输出与退出码原样保留
 
-# 迁移演练（本机真跑，生成时间 2026-12-13 10:16:18，库 postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
+# 迁移演练（本机真跑，生成时间 2026-12-13 10:51:58，库 postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_mig）
+# 目标库 clawhunt2569_mig 将被 DROP 后重建（演练库专用，不复用 DATABASE_URL 的库名）
 顺序：全新库 upgrade head -> current -> alembic check（模型与库零漂移）-> 库内对象清单
      -> downgrade base（可回滚）-> 再 upgrade head -> current
 

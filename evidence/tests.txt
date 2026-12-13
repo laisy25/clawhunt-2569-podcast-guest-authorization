@@ -1,4 +1,4 @@
-# 本机实跑记录（生成时间 2026-12-13 10:15:48）
+# 本机实跑记录（生成时间 2026-12-13 10:51:52）
 # 命令：python -m pytest -v
 # 环境：Windows 11 + Python 3.14.0 + PostgreSQL 16.9（127.0.0.1:5418，真实库 clawhunt2569_test）
 # TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5418/clawhunt2569_test
@@ -105,4 +105,4 @@ tests/test_template.py::test_no_real_personal_or_company_data PASSED     [100%]
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 86 passed, 1 warning in 8.60s ========================
+======================= 86 passed, 1 warning in 12.48s ========================
